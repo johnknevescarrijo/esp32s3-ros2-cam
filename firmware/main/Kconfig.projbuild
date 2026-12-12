@@ -1,0 +1,76 @@
+menu "ESP32-S3 ROS2 Camera Configuration"
+
+    config ESP_WIFI_SSID
+        string "Wi-Fi SSID"
+        default "myssid"
+        help
+            SSID (network name) for the ESP32-S3 to connect to.
+
+    config ESP_WIFI_PASSWORD
+        string "Wi-Fi Password"
+        default "mypassword"
+        help
+            Wi-Fi password (WPA/WPA2/WPA3). Leave empty for open networks.
+
+    config ESP_MAXIMUM_RETRY
+        int "Maximum Wi-Fi connect retries (0 = infinite)"
+        default 0
+        range 0 100
+        help
+            Set the maximum number of reconnection attempts on disconnect.
+            Set to 0 to retry indefinitely.
+
+    choice CAMERA_BOARD_PRESET
+        prompt "Camera Board Pinout Preset"
+        default CAMERA_BOARD_FREENOVE_S3
+        help
+            Select the ESP32-S3 camera board pinout preset.
+
+        config CAMERA_BOARD_FREENOVE_S3
+            bool "Freenove ESP32-S3-WROOM CAM (N8R8 / N16R8)"
+
+        config CAMERA_BOARD_XIAO_S3_SENSE
+            bool "Seeed Studio XIAO ESP32S3 Sense"
+
+        config CAMERA_BOARD_ESP32S3_EYE
+            bool "Espressif ESP32-S3-EYE"
+    endchoice
+
+    config CAMERA_HTTP_PORT
+        int "HTTP MJPEG Server Port"
+        default 81
+        range 1 65535
+        help
+            TCP port for the HTTP MJPEG server (default 81 to match .env.example).
+
+    choice CAMERA_FRAME_SIZE
+        prompt "Camera Frame Size"
+        default CAMERA_FRAME_SIZE_VGA
+        help
+            Select the JPEG frame resolution.
+
+        config CAMERA_FRAME_SIZE_QVGA
+            bool "QVGA (320x240)"
+
+        config CAMERA_FRAME_SIZE_VGA
+            bool "VGA (640x480)"
+
+        config CAMERA_FRAME_SIZE_SVGA
+            bool "SVGA (800x600)"
+    endchoice
+
+    config CAMERA_JPEG_QUALITY
+        int "JPEG Quality (lower = higher quality)"
+        default 12
+        range 4 63
+        help
+            JPEG compression quality factor (4-63). Lower values yield better quality.
+
+    config CAMERA_XCLK_FREQ
+        int "Camera XCLK Frequency (Hz)"
+        default 20000000
+        range 5000000 24000000
+        help
+            Camera master clock frequency in Hz (default 20000000 = 20 MHz).
+
+endmenu
