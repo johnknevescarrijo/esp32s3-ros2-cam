@@ -81,11 +81,12 @@ esp_err_t camera_service_init(void)
         .grab_mode = has_psram ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY,
     };
 
-    ESP_LOGI(TAG, "Initializing camera (%s), PSRAM=%s, fb_count=%d, quality=%d",
+    ESP_LOGI(TAG, "Initializing camera (%s), PSRAM=%s, fb_count=%d, quality=%d, xclk=%d Hz",
              CAM_BOARD_NAME,
              has_psram ? "yes" : "no",
              config.fb_count,
-             config.jpeg_quality);
+             config.jpeg_quality,
+             config.xclk_freq_hz);
 
     esp_err_t err = esp_camera_init(&config);
     if (err != ESP_OK) {
@@ -94,8 +95,18 @@ esp_err_t camera_service_init(void)
         return err;
     }
 
+    sensor_t *s = esp_camera_sensor_get();
+    if (s != NULL && s->id.PID == OV3660_PID) {
+        s->set_vflip(s, 1);
+        s->set_brightness(s, 1);
+        s->set_saturation(s, -2);
+        ESP_LOGI(TAG, "Applied OV3660 sensor tuning (vflip=1, brightness=1, saturation=-2)");
+    }
+
     s_camera_ready = true;
-    ESP_LOGI(TAG, "Camera initialized successfully");
+    ESP_LOGI(TAG, "Camera initialized successfully (xclk=%d Hz, sensor PID=0x%04x)",
+             config.xclk_freq_hz,
+             s != NULL ? s->id.PID : 0);
     return ESP_OK;
 }
 

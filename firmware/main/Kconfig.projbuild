@@ -68,9 +68,9 @@ menu "ESP32-S3 ROS2 Camera Configuration"
 
     config CAMERA_XCLK_FREQ
         int "Camera XCLK Frequency (Hz)"
-        default 20000000
+        default 10000000
         range 5000000 24000000
         help
-            Camera master clock frequency in Hz (default 20000000 = 20 MHz).
+            Camera master clock frequency in Hz (default 10000000 = 10 MHz).
 
 endmenu
