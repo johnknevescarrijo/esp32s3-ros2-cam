@@ -1,0 +1,12 @@
+vision_processor_node:
+  ros__parameters:
+    input_topic: "/camera/image_raw"
+    output_topic: "/camera/vision/image_raw"
+    motion_topic: "/camera/vision/motion_detected"
+    mode: "motion"
+    min_contour_area: 800
+    diff_threshold: 25
+    bg_alpha: 0.05
+    canny_low: 60
+    canny_high: 150
+    use_best_effort_qos: false
