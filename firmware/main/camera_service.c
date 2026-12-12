@@ -99,8 +99,8 @@ esp_err_t camera_service_init(void)
     if (s != NULL && s->id.PID == OV3660_PID) {
         s->set_vflip(s, 1);
         s->set_brightness(s, 1);
-        s->set_saturation(s, -2);
-        ESP_LOGI(TAG, "Applied OV3660 sensor tuning (vflip=1, brightness=1, saturation=-2)");
+        s->set_saturation(s, 0);
+        ESP_LOGI(TAG, "Applied OV3660 sensor tuning (vflip=1, brightness=1, saturation=0)");
     }
 
     s_camera_ready = true;

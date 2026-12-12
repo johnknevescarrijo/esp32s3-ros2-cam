@@ -17,7 +17,7 @@ fi
 SHELL_INIT='source /opt/ros/jazzy/setup.bash; if [ -f /home/developer/ros2_ws/install/setup.bash ]; then source /home/developer/ros2_ws/install/setup.bash; fi; exec bash'
 
 if docker compose ps --status running --services 2>/dev/null | grep -qx "ros2"; then
-  exec docker compose exec ros2 bash -lc "${SHELL_INIT}"
+  exec docker compose exec -e DISPLAY="${DISPLAY:-:0}" ros2 bash -lc "${SHELL_INIT}"
 else
-  exec docker compose run --rm ros2 bash -lc "${SHELL_INIT}"
+  exec docker compose run --rm -e DISPLAY="${DISPLAY:-:0}" ros2 bash -lc "${SHELL_INIT}"
 fi

@@ -3,6 +3,10 @@ services:
     image: ros2_config-jazzy:latest
     container_name: esp32s3_ros2_jazzy
     network_mode: host
+    security_opt:
+      - label=disable
+    devices:
+      - /dev/dri:/dev/dri
     stdin_open: true
     tty: true
     working_dir: /home/developer/ros2_ws
