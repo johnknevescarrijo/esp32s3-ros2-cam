@@ -2,6 +2,9 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "lwip/sockets.h"
 #include "camera_service.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -71,15 +74,27 @@ static esp_err_t stream_handler(httpd_req_t *req)
     httpd_resp_set_hdr(req, "Cache-Control", "no-store, no-cache, must-revalidate");
 
     char part_buf[128];
+    int consecutive_failures = 0;
+    int sockfd = httpd_req_to_sockfd(req);
+    if (sockfd >= 0) {
+        int nodelay = 1;
+        setsockopt(sockfd, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
+    }
     ESP_LOGI(TAG, "MJPEG stream client connected");
 
     while (true) {
         camera_fb_t *fb = camera_service_fb_get();
         if (fb == NULL) {
-            ESP_LOGW(TAG, "Failed to acquire frame");
-            res = ESP_FAIL;
-            break;
+            consecutive_failures++;
+            ESP_LOGW(TAG, "Failed to acquire frame (%d/3)", consecutive_failures);
+            if (consecutive_failures >= 3) {
+                res = ESP_FAIL;
+                break;
+            }
+            vTaskDelay(pdMS_TO_TICKS(50));
+            continue;
         }
+        consecutive_failures = 0;
 
         int hlen = snprintf(part_buf, sizeof(part_buf), STREAM_PART_HEADER, fb->len);
         if (hlen < 0 || hlen >= (int)sizeof(part_buf)) {
@@ -149,6 +164,9 @@ httpd_handle_t http_mjpeg_server_start(void)
     config.ctrl_port = CONFIG_CAMERA_HTTP_PORT + 32768;
     config.max_uri_handlers = 8;
     config.stack_size = 6144;
+    config.lru_purge_enable = true;
+    config.send_wait_timeout = 10;
+    config.recv_wait_timeout = 10;
 
     httpd_handle_t server = NULL;
     esp_err_t err = httpd_start(&server, &config);
