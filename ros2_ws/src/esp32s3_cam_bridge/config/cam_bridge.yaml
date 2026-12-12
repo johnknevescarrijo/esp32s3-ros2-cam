@@ -1,0 +1,10 @@
+mjpeg_bridge_node:
+  ros__parameters:
+    stream_url: "http://192.168.1.100:81/stream"
+    frame_id: "esp32s3_cam_optical_frame"
+    publish_raw: true
+    publish_compressed: true
+    reconnect_interval_sec: 2.0
+    request_timeout_sec: 5.0
+    max_fps: 0.0
+    use_best_effort_qos: false
