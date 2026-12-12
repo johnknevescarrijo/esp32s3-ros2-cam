@@ -117,50 +117,56 @@ class MjpegBridgeNode(Node):
             if self._stop_event.is_set() or not rclpy.ok():
                 break
 
-            now_mono = time.monotonic()
-            if min_period > 0.0 and (now_mono - self._last_publish_time) < min_period:
-                continue
+            try:
+                now_mono = time.monotonic()
+                if min_period > 0.0 and (now_mono - self._last_publish_time) < min_period:
+                    continue
 
-            np_arr = np.frombuffer(jpeg_bytes, dtype=np.uint8)
-            bgr_frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
-            if bgr_frame is None:
-                if now_mono - self._last_warn_time >= 5.0:
-                    self.get_logger().warning('Failed to decode JPEG frame; skipping')
-                    self._last_warn_time = now_mono
-                continue
+                np_arr = np.frombuffer(jpeg_bytes, dtype=np.uint8)
+                bgr_frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+                if bgr_frame is None:
+                    if now_mono - self._last_warn_time >= 5.0:
+                        self.get_logger().warning('Failed to decode JPEG frame; skipping')
+                        self._last_warn_time = now_mono
+                    continue
 
-            self._last_publish_time = now_mono
-            height, width = bgr_frame.shape[:2]
-            stamp = self.get_clock().now().to_msg()
+                self._last_publish_time = now_mono
+                height, width = bgr_frame.shape[:2]
+                stamp = self.get_clock().now().to_msg()
 
-            if not self._first_frame_logged:
-                self.get_logger().info(
-                    f'Receiving MJPEG frames at {width}x{height} (frame_id={self._frame_id})'
+                if not self._first_frame_logged:
+                    self.get_logger().info(
+                        f'Receiving MJPEG frames at {width}x{height} (frame_id={self._frame_id})'
+                    )
+                    self._first_frame_logged = True
+
+                if self._compressed_pub is not None:
+                    comp_msg = CompressedImage()
+                    comp_msg.header.stamp = stamp
+                    comp_msg.header.frame_id = self._frame_id
+                    comp_msg.format = 'jpeg'
+                    comp_msg.data = jpeg_bytes
+                    self._compressed_pub.publish(comp_msg)
+
+                if self._raw_pub is not None:
+                    img_msg = self._bridge.cv2_to_imgmsg(bgr_frame, encoding='bgr8')
+                    img_msg.header.stamp = stamp
+                    img_msg.header.frame_id = self._frame_id
+                    self._raw_pub.publish(img_msg)
+
+                info_msg = build_camera_info(
+                    frame_id=self._frame_id,
+                    width=width,
+                    height=height,
+                    stamp=stamp,
                 )
-                self._first_frame_logged = True
-
-            if self._compressed_pub is not None:
-                comp_msg = CompressedImage()
-                comp_msg.header.stamp = stamp
-                comp_msg.header.frame_id = self._frame_id
-                comp_msg.format = 'jpeg'
-                comp_msg.data = jpeg_bytes
-                self._compressed_pub.publish(comp_msg)
-
-            if self._raw_pub is not None:
-                img_msg = self._bridge.cv2_to_imgmsg(bgr_frame, encoding='bgr8')
-                img_msg.header.stamp = stamp
-                img_msg.header.frame_id = self._frame_id
-                self._raw_pub.publish(img_msg)
-
-            info_msg = build_camera_info(
-                frame_id=self._frame_id,
-                width=width,
-                height=height,
-                stamp=stamp,
-            )
-            self._info_pub.publish(info_msg)
-            self._frame_count += 1
+                self._info_pub.publish(info_msg)
+                self._frame_count += 1
+            except Exception as exc:
+                now_mono = time.monotonic()
+                if now_mono - self._last_warn_time >= 2.0:
+                    self.get_logger().error(f'Error processing MJPEG frame: {exc}')
+                    self._last_warn_time = now_mono
 
     def stop(self) -> None:
         """Stop the MJPEG reader thread cleanly."""
